@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نظام إدارة وسجل البيانات الشامل</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap");
+      body {
+        font-family: "Cairo", sans-serif;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gradient-to-b from-sky-950 via-blue-900 to-sky-950 text-slate-100 min-h-screen flex flex-col justify-between p-4 md:p-8"
+  >
+    <!-- Main Wrapper -->
+    <div
+      class="max-w-6xl mx-auto w-full flex flex-col items-center space-y-8 my-auto"
+    >
+      <!-- Main Header Banner -->
+      <div
+        class="bg-gradient-to-r from-blue-700 via-sky-600 to-blue-700 border-2 border-sky-400/50 px-8 py-3.5 rounded-2xl shadow-2xl backdrop-blur-md text-center transform hover:scale-105 transition duration-300"
+      >
+        <h1
+          class="text-xl md:text-3xl font-black tracking-wider text-white drop-shadow-md"
+        >
+          نظام إدارة وسجل البيانات الشامل
+        </h1>
+      </div>
+
+      <!-- 3 Sections Container -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl">
+        <!-- Card 1: الصفحة الأولى (إدخال البيانات) -->
+        <div
+          class="bg-gradient-to-b from-sky-100 to-blue-50 text-slate-900 rounded-3xl p-6 shadow-2xl border-4 border-sky-400 flex flex-col justify-between transform transition hover:-translate-y-2 duration-300 relative group"
+        >
+          <div
+            class="absolute -top-4 right-1/2 translate-x-1/2 bg-blue-600 text-white w-9 h-9 rounded-full flex items-center justify-center font-black text-sm shadow-lg border-2 border-white"
+          >
+            1
+          </div>
+          <div class="space-y-4 pt-2">
+            <div class="flex flex-col items-center text-center space-y-2">
+              <div
+                class="w-14 h-14 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl shadow-md"
+              >
+                <i class="fa-solid fa-file-pen"></i>
+              </div>
+              <h2 class="text-lg font-extrabold text-blue-950">
+                إدخال البيانات
+              </h2>
+              <span
+                class="text-xs font-bold bg-blue-200 text-blue-800 px-3 py-1 rounded-full"
+                >الصفحة الأولى</span
+              >
+            </div>
+            <div class="space-y-2 pt-2">
+              <div
+                class="w-full bg-white p-4 rounded-2xl shadow-sm border border-sky-200 text-center"
+              >
+                <p class="text-sm font-bold text-slate-700">
+                  شاشة إدخال وتدوين البيانات الأساسية وسجلات المستخدمين
+                </p>
+              </div>
+            </div>
+          </div>
+          <a
+            href="enter.html"
+            target="_blank"
+            class="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-pen-to-square"></i> ابدأ إدخال البيانات
+          </a>
+        </div>
+
+        <!-- Card 2: الصفحة الثانية (فحص البيانات وصارم) -->
+        <div
+          class="bg-gradient-to-b from-sky-100 to-blue-50 text-slate-900 rounded-3xl p-6 shadow-2xl border-4 border-sky-400 flex flex-col justify-between transform transition hover:-translate-y-2 duration-300 relative group"
+        >
+          <div
+            class="absolute -top-4 right-1/2 translate-x-1/2 bg-blue-600 text-white w-9 h-9 rounded-full flex items-center justify-center font-black text-sm shadow-lg border-2 border-white"
+          >
+            2
+          </div>
+          <div class="space-y-4 pt-2">
+            <div class="flex flex-col items-center text-center space-y-2">
+              <div
+                class="w-14 h-14 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl shadow-md"
+              >
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h2 class="text-lg font-extrabold text-blue-950">فحص البيانات</h2>
+              <span
+                class="text-xs font-bold bg-amber-200 text-amber-900 px-3 py-1 rounded-full"
+                >الصفحة الثانية</span
+              >
+            </div>
+            <div class="space-y-2 pt-2">
+              <div
+                class="w-full bg-white p-4 rounded-2xl shadow-sm border border-sky-200 text-center"
+              >
+                <p class="text-sm font-bold text-slate-700">
+                  فحص صارم: مقارنة فورية ومنع تام لإضافة أي اسم أو هوية موجودة
+                  في الكشف الخارجي
+                </p>
+              </div>
+            </div>
+          </div>
+          <a
+            href="chek.html"
+            target="_blank"
+            class="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-magnifying-glass-chart"></i> بدء الفحص
+          </a>
+        </div>
+
+        <!-- Card 3: الصفحة الثالثة (تسليم وفحص) -->
+        <div
+          class="bg-gradient-to-b from-sky-100 to-blue-50 text-slate-900 rounded-3xl p-6 shadow-2xl border-4 border-sky-400 flex flex-col justify-between transform transition hover:-translate-y-2 duration-300 relative group"
+        >
+          <div
+            class="absolute -top-4 right-1/2 translate-x-1/2 bg-blue-600 text-white w-9 h-9 rounded-full flex items-center justify-center font-black text-sm shadow-lg border-2 border-white"
+          >
+            3
+          </div>
+          <div class="space-y-4 pt-2">
+            <div class="flex flex-col items-center text-center space-y-2">
+              <div
+                class="w-14 h-14 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl shadow-md"
+              >
+                <i class="fa-solid fa-clipboard-check"></i>
+              </div>
+              <h2 class="text-lg font-extrabold text-blue-950">تسليم وفحص</h2>
+              <span
+                class="text-xs font-bold bg-emerald-200 text-emerald-800 px-3 py-1 rounded-full"
+                >الصفحة الثالثة</span
+              >
+            </div>
+            <div class="space-y-2 pt-2">
+              <div
+                class="w-full bg-white p-4 rounded-2xl shadow-sm border border-sky-200 text-center"
+              >
+                <p class="text-sm font-bold text-slate-700">
+                  مراجعة الاعتماد النهائي، تصدير التقارير، وإتمام التسليمات
+                </p>
+              </div>
+            </div>
+          </div>
+          <a
+            href="output.html"
+            target="_blank"
+            class="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-truck-fast"></i> تسليم وفحص السجلات
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer
+      class="w-full text-center py-4 text-xs text-sky-300/70 font-semibold mt-8"
+    >
+      تطوير وتصميم :م. محمد ابو خليل &copy; 2026
+    </footer>
+  </body>
+</html>

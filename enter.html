@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>منظومة إدارة وسجل البيانات المتقدمة</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- SheetJS (XLSX) for Excel export and import -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap");
+      body {
+        font-family: "Cairo", sans-serif;
+        background-color: #f8fafc;
+      }
+      .transition-all {
+        transition: all 0.3s ease;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between"
+  >
+    <!-- Header -->
+    <header
+      class="bg-gradient-to-r from-teal-700 to-emerald-800 text-white shadow-lg py-6 px-4 md:px-8"
+    >
+      <div
+        class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-right"
+      >
+        <div class="flex flex-col md:flex-row items-center gap-3">
+          <div class="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
+            <i class="fa-solid fa-database text-2xl text-emerald-300"></i>
+          </div>
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">
+              نظام إدارة وسجل البيانات الشامل
+            </h1>
+            <p class="text-emerald-200 text-xs md:text-sm">
+              فحص صارم: مقارنة فورية ومنع تام لإضافة أي اسم أو هوية موجودة في
+              الكشف الخارجي
+            </p>
+          </div>
+        </div>
+        <div
+          id="statsBadge"
+          class="bg-white/10 backdrop-blur-sm px-4 py-2 rounded-xl text-sm font-medium border border-white/10"
+        >
+          إجمالي السجلات:
+          <span id="totalCount" class="font-bold text-emerald-300">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main
+      class="max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-8 w-full flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8"
+    >
+      <!-- Form Section -->
+      <section
+        class="lg:col-span-1 bg-white rounded-2xl shadow-xl border border-slate-100 p-5 md:p-6 h-fit space-y-6"
+      >
+        <!-- خانة رفع الملف الخارجي للتحقق منه والمقارنة -->
+        <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200">
+          <h3
+            class="text-xs font-bold text-emerald-800 mb-1.5 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-file-excel text-emerald-600"></i> مرجع الفحص
+            الخارجي (ملف إكسل)
+          </h3>
+          <p class="text-[11px] text-slate-600 mb-3">
+            قم برفع الكشف الخارجي هنا ليعتمده النظام فوراً. أي اسم أو رقم هوية
+            موجود في هذا الكشف سيتم رفض إضافته تلقائياً لمنع التكرار.
+          </p>
+          <div class="flex items-center gap-2">
+            <input
+              type="file"
+              id="externalFileInput"
+              accept=".xlsx, .xls, .csv"
+              class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer"
+              onchange="loadExternalFile(event)"
+            />
+          </div>
+          <div
+            id="externalFileInfo"
+            class="mt-2 text-[11px] text-emerald-700 font-semibold hidden"
+          >
+            <i class="fa-solid fa-circle-check"></i> تم تحميل الكشف الخارجي
+            بنجاح (<span id="externalCount">0</span> سجل مرجعي)
+          </div>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <div>
+          <div
+            class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100"
+          >
+            <h2
+              id="formTitle"
+              class="text-base md:text-lg font-bold text-slate-800 flex items-center gap-2"
+            >
+              <i class="fa-solid fa-user-plus text-teal-600"></i> تسجيل بيان
+              جديد
+            </h2>
+            <button
+              type="button"
+              id="cancelEditBtn"
+              onclick="resetForm()"
+              class="hidden text-xs text-rose-500 hover:text-rose-700 font-semibold bg-rose-50 px-2.5 py-1 rounded-lg transition"
+            >
+              إلغاء التعديل
+            </button>
+          </div>
+
+          <form id="dataForm" class="space-y-4">
+            <input type="hidden" id="recordId" />
+
+            <!-- الاسم الكامل -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >الاسم الكامل <span class="text-rose-500">*</span></label
+              >
+              <div class="relative">
+                <span
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400"
+                  ><i class="fa-solid fa-user text-xs"></i
+                ></span>
+                <input
+                  type="text"
+                  id="fullName"
+                  required
+                  class="w-full pr-9 pl-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+                  placeholder="أدخل الاسم الثلاثي أو الرباعي"
+                />
+              </div>
+            </div>
+
+            <!-- اسم الزوجة الكامل -->
+            <div
+              id="wifeNameContainer"
+              class="transition-all bg-teal-50/70 p-3.5 rounded-xl border border-teal-200 shadow-sm"
+            >
+              <label class="block text-xs font-bold text-teal-800 mb-1.5"
+                >اسم الزوجة الكامل</label
+              >
+              <div class="relative">
+                <span
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-teal-600"
+                  ><i class="fa-solid fa-venus text-xs"></i
+                ></span>
+                <input
+                  type="text"
+                  id="wifeName"
+                  class="w-full pr-9 pl-3 py-2.5 text-sm bg-white border border-teal-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none transition"
+                  placeholder="أدخل اسم الزوجة الثلاثي أو الرباعي"
+                />
+              </div>
+            </div>
+
+            <!-- رقم الهوية أو الجواز (شرط 9 أرقام) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >رقم الهوية أو الجواز
+                <span class="text-rose-500">*</span></label
+              >
+              <div class="relative">
+                <span
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400"
+                  ><i class="fa-solid fa-id-card text-xs"></i
+                ></span>
+                <input
+                  type="text"
+                  id="idNumber"
+                  required
+                  maxlength="9"
+                  minlength="9"
+                  pattern="\d{9}"
+                  class="w-full pr-9 pl-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+                  placeholder="أدخل 9 أرقام للهوية"
+                  oninput="
+                    this.value = this.value.replace(/\D/g, '').slice(0, 9)
+                  "
+                />
+              </div>
+              <span class="text-[10px] text-slate-400 mt-0.5 block"
+                >يجب أن يتكون رقم الهوية من 9 أرقام (ولا يتطابق مع الجوال)</span
+              >
+            </div>
+
+            <!-- رقم الجوال (شرط 10 أرقام) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >رقم الجوال <span class="text-rose-500">*</span></label
+              >
+              <div class="relative">
+                <span
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400"
+                  ><i class="fa-solid fa-phone text-xs"></i
+                ></span>
+                <input
+                  type="text"
+                  id="phone"
+                  required
+                  maxlength="10"
+                  minlength="10"
+                  pattern="\d{10}"
+                  class="w-full pr-9 pl-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+                  placeholder="05xxxxxxxx (10 أرقام بالضبط)"
+                  oninput="
+                    this.value = this.value.replace(/\D/g, '').slice(0, 10)
+                  "
+                />
+              </div>
+              <span class="text-[10px] text-slate-400 mt-0.5 block"
+                >يجب أن يتكون رقم الجوال من 10 أرقام</span
+              >
+            </div>
+
+            <!-- مكان السكن الحالي -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >مكان السكن الحالي <span class="text-rose-500">*</span></label
+              >
+              <div class="relative">
+                <span
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400"
+                  ><i class="fa-solid fa-location-dot text-xs"></i
+                ></span>
+                <input
+                  type="text"
+                  id="address"
+                  required
+                  class="w-full pr-9 pl-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+                  placeholder="المدينة، الحي، أو العنوان التفصيلي"
+                />
+              </div>
+            </div>
+
+            <!-- الحالة الاجتماعية وعدد أفراد الأسرة -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1"
+                  >الحالة الاجتماعية <span class="text-rose-500">*</span></label
+                >
+                <select
+                  id="socialStatus"
+                  required
+                  class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+                >
+                  <option value="">اختر الحالة...</option>
+                  <option value="اعزب">أعزب</option>
+                  <option value="متزوج">متزوج</option>
+                  <option value="ارمل">أرمل</option>
+                  <option value="مطلق">مطلق</option>
+                  <option value="عانس">عانس</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1"
+                  >عدد أفراد الأسرة <span class="text-rose-500">*</span></label
+                >
+                <input
+                  type="number"
+                  id="familyMembers"
+                  min="1"
+                  value="1"
+                  required
+                  class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+                />
+              </div>
+            </div>
+
+            <!-- زر الحفظ -->
+            <button
+              type="submit"
+              id="submitBtn"
+              class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-2"
+            >
+              <i class="fa-solid fa-floppy-disk"></i> حفظ البيان
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Data Display Section -->
+      <section
+        class="lg:col-span-2 bg-white rounded-2xl shadow-xl border border-slate-100 p-5 md:p-6 flex flex-col"
+      >
+        <!-- Table Controls & Search & Export -->
+        <div
+          class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-5 pb-4 border-b border-slate-100"
+        >
+          <div class="relative w-full sm:w-72">
+            <span
+              class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400"
+              ><i class="fa-solid fa-search text-xs"></i
+            ></span>
+            <input
+              type="text"
+              id="searchInput"
+              oninput="filterData()"
+              class="w-full pr-9 pl-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+              placeholder="بحث بالاسم، الزوجة، أو الهوية..."
+            />
+          </div>
+
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              onclick="exportToExcel()"
+              class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm flex items-center justify-center gap-2"
+            >
+              <i class="fa-solid fa-file-excel"></i> تصدير إكسل منسق
+            </button>
+            <button
+              onclick="confirmClearAll()"
+              class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-2 rounded-xl text-sm font-semibold transition border border-rose-200"
+              title="حذف الكل"
+            >
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Table Container -->
+        <div
+          class="overflow-x-auto flex-grow rounded-xl border border-slate-100"
+        >
+          <table
+            class="w-full text-right border-collapse text-xs min-w-[700px]"
+          >
+            <thead>
+              <tr
+                class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider"
+              >
+                <th class="p-3">#</th>
+                <th class="p-3">الاسم / الهوية</th>
+                <th class="p-3">الجوال / السكن</th>
+                <th class="p-3">الحالة الاجتماعية والأسرة</th>
+                <th class="p-3 text-center">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <!-- ديناميكي عبر JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div
+          id="emptyState"
+          class="hidden flex-col items-center justify-center py-16 text-slate-400"
+        >
+          <i class="fa-solid fa-folder-open text-4xl mb-3 text-slate-300"></i>
+          <p id="emptyStateText" class="text-sm font-medium">
+            لا توجد بيانات مسجلة حالياً. ابدأ بإضافة سجل جديد.
+          </p>
+        </div>
+
+        <!-- Status note -->
+        <div
+          class="mt-4 text-xs text-slate-400 flex flex-col sm:flex-row justify-between items-center gap-2 pt-3 border-t border-slate-100"
+        >
+          <span
+            >البيانات محفوظة بشكل آمن في المتصفح ولن تفقد عند تحديث
+            الصفحة.</span
+          >
+          <span id="filteredCount"></span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer
+      class="bg-white border-t border-slate-100 py-4 text-center text-xs text-slate-500 mt-auto"
+    >
+      جميع الحقوق محفوظة &copy; 2026 - نظام إدارة البيانات الذكي
+    </footer>
+
+    <!-- Script JavaScript -->
+    <script>
+      let records = [];
+      let externalReferenceRecords = []; // تخزين بيانات الملف الخارجي كمرجع
+      let editingId = null;
+      const DELETE_PASSCODE = "1234"; // رمز الحماية المخصص للحذف
+
+      document.addEventListener("DOMContentLoaded", () => {
+        loadFromLocalStorage();
+        renderTable();
+      });
+
+      // دالة قراءة شاملة وذكية للملف الخارجي بغض النظر عن أسماء الأعمدة
+      function loadExternalFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+
+            // قراءة كافة الصفوف كمصفوفات بيانات خام لضمان عدم ضياع أي صف
+            const rows = XLSX.utils.sheet_to_json(worksheet, {
+              header: 1,
+              defval: "",
+            });
+
+            externalReferenceRecords = [];
+
+            rows.forEach((row) => {
+              if (!row || row.length === 0) return;
+
+              let foundName = "";
+              let foundId = "";
+
+              row.forEach((cell) => {
+                const val = String(cell || "").trim();
+                if (!val) return;
+
+                // مطابقة رقم الهوية (9 أرقام بالضبط)
+                if (/^\d{9}$/.test(val)) {
+                  foundId = val;
+                }
+                // مطابقة الاسم
+                else if (
+                  val.length > 2 &&
+                  /[\u0600-\u06FFa-zA-Z]/.test(val) &&
+                  !/^\d+$/.test(val)
+                ) {
+                  if (!foundName) {
+                    foundName = val;
+                  }
+                }
+              });
+
+              if (foundName || foundId) {
+                externalReferenceRecords.push({
+                  fullName: foundName.toLowerCase().replace(/\s+/g, " ").trim(),
+                  idNumber: foundId,
+                  rawRowText: row.join(" - "), // حفظ النص الكامل للصف لعرضه عند البحث في الملف الخارجي
+                });
+              }
+            });
+
+            document
+              .getElementById("externalFileInfo")
+              .classList.remove("hidden");
+            document.getElementById("externalCount").textContent =
+              externalReferenceRecords.length;
+            alert(
+              `تم رفع الكشف الخارجي وقراءته بنجاح! عدد السجلات المرجعية الممنوعة: ${externalReferenceRecords.length}`,
+            );
+          } catch (error) {
+            console.error(error);
+            alert("حدث خطأ في قراءة ملف الإكسل. تأكد من صحة الملف.");
+            document.getElementById("externalFileInput").value = "";
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      // وظيفة تنظيف النصوص للمقارنة الدقيقة بدون فروق مسافات أو تشكيل
+      function cleanText(str) {
+        if (!str) return "";
+        return str.toString().toLowerCase().replace(/\s+/g, " ").trim();
+      }
+
+      // Form Submit Event Handler (Add or Update with Strict Double Check)
+      document
+        .getElementById("dataForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const idNumber = document.getElementById("idNumber").value.trim();
+          const phone = document.getElementById("phone").value.trim();
+          const fullName = document.getElementById("fullName").value.trim();
+
+          // 1. التحقق من طول رقم الهوية (9 أرقام بالضبط)
+          if (idNumber.length !== 9) {
+            alert("خطأ: يجب أن يكون رقم الهوية مكوناً من 9 أرقام بالضبط.");
+            document.getElementById("idNumber").focus();
+            return;
+          }
+
+          // 2. التحقق من طول رقم الجوال (10 أرقام بالضبط)
+          if (phone.length !== 10) {
+            alert("خطأ: يجب أن يكون رقم الجوال مكوناً من 10 أرقام بالضبط.");
+            document.getElementById("phone").focus();
+            return;
+          }
+
+          // 3. التحقق من عدم تطابق رقم الهوية مع الجوال
+          if (idNumber === phone) {
+            alert(
+              "خطأ: لا يمكن أن يتطابق رقم الهوية مع رقم الجوال! يجب أن يكونا مختلفين.",
+            );
+            document.getElementById("idNumber").focus();
+            return;
+          }
+
+          // 4. الفحص الصارم جداً ضد الملف الخارجي المرفوع
+          const cleanedInputName = cleanText(fullName);
+          const inExternalFile = externalReferenceRecords.some((ref) => {
+            const refName = ref.fullName;
+            const refId = ref.idNumber;
+
+            const matchName =
+              refName &&
+              (cleanedInputName.includes(refName) ||
+                refName.includes(cleanedInputName));
+            const matchId = refId && refId === idNumber;
+
+            return matchName || matchId;
+          });
+
+          if (inExternalFile) {
+            alert(
+              "⚠️ مرفوض! هذا الاسم أو رقم الهوية موجود مسبقاً داخل الكشف الخارجي المرفوع ولا يمكن إضافته.",
+            );
+            document.getElementById("fullName").focus();
+            return;
+          }
+
+          // 5. الفحص الثاني ضد السجلات الداخلية المسجلة في القائمة
+          const isDuplicateInternalName = records.some(
+            (r) =>
+              cleanText(r.fullName) === cleanedInputName && r.id !== editingId,
+          );
+          const isDuplicateInternalId = records.some(
+            (r) => r.idNumber === idNumber && r.id !== editingId,
+          );
+
+          if (isDuplicateInternalName || isDuplicateInternalId) {
+            alert(
+              "⚠️ مسجل مسبقاً! (الاسم أو رقم الهوية موجود بالفعل في السجلات الداخلية للنظام).",
+            );
+            if (isDuplicateInternalName) {
+              document.getElementById("fullName").focus();
+            } else {
+              document.getElementById("idNumber").focus();
+            }
+            return;
+          }
+
+          const socialStatus = document.getElementById("socialStatus").value;
+
+          const formData = {
+            id: editingId !== null ? editingId : Date.now(),
+            fullName: fullName,
+            wifeName: document.getElementById("wifeName").value.trim() || "-",
+            idNumber: idNumber,
+            phone: phone,
+            address: document.getElementById("address").value.trim(),
+            socialStatus: socialStatus,
+            familyMembers: document.getElementById("familyMembers").value,
+            createdAt:
+              editingId !== null
+                ? records.find((r) => r.id === editingId).createdAt
+                : new Date().toLocaleDateString("ar-EG"),
+          };
+
+          if (editingId !== null) {
+            const index = records.findIndex((r) => r.id === editingId);
+            if (index !== -1) {
+              records[index] = formData;
+            }
+            resetForm();
+          } else {
+            records.unshift(formData);
+          }
+
+          saveToLocalStorage();
+          renderTable();
+          this.reset();
+          alert("✓ تم إضافة البيان بنجاح بعد اجتياز فحص عدم التكرار.");
+        });
+
+      function saveToLocalStorage() {
+        localStorage.setItem(
+          "advancedLocalRecordsCleanedV2",
+          JSON.stringify(records),
+        );
+      }
+
+      function loadFromLocalStorage() {
+        const saved = localStorage.getItem("advancedLocalRecordsCleanedV2");
+        if (saved) {
+          try {
+            records = JSON.parse(saved);
+          } catch (e) {
+            records = [];
+          }
+        }
+      }
+
+      function renderTable(dataToRender = records, isExternalMatch = false) {
+        const tbody = document.getElementById("tableBody");
+        const emptyState = document.getElementById("emptyState");
+        const emptyStateText = document.getElementById("emptyStateText");
+        const totalCount = document.getElementById("totalCount");
+        const filteredCount = document.getElementById("filteredCount");
+
+        totalCount.textContent = records.length;
+        tbody.innerHTML = "";
+
+        if (dataToRender.length === 0) {
+          emptyState.classList.remove("hidden");
+          emptyState.classList.add("flex");
+          if (isExternalMatch) {
+            emptyStateText.innerHTML = `<span class="text-amber-600 font-bold"><i class="fa-solid fa-triangle-exclamation"></i> تم العثور على النتيجة داخل الكشف أو الملف المرفوع (خارجي) وليس في القائمة المحلية الحالية.</span>`;
+          } else {
+            emptyStateText.textContent =
+              "لا توجد بيانات مسجلة مطابقة للبحث الحالي.";
+          }
+          filteredCount.textContent = "";
+          return;
+        } else {
+          emptyState.classList.remove("flex");
+          emptyState.classList.add("hidden");
+          if (isExternalMatch) {
+            filteredCount.innerHTML = `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> النتيجة مطابقة من الكشف المرفوع (الملف الخارجي)</span>`;
+            return;
+          } else if (dataToRender.length !== records.length) {
+            filteredCount.textContent = `عرض ${dataToRender.length} من أصل ${records.length} سجل`;
+          } else {
+            filteredCount.textContent = "";
+          }
+        }
+
+        dataToRender.forEach((record, index) => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-50 transition";
+
+          tr.innerHTML = `
+                <td class="p-3 font-bold text-slate-500">${index + 1}</td>
+                <td class="p-3">
+                    <div class="font-bold text-slate-800">${escapeHtml(record.fullName)}</div>
+                    <div class="text-slate-400 text-[11px]"><i class="fa-solid fa-id-card ml-1"></i>${escapeHtml(record.idNumber)}</div>
+                </td>
+                <td class="p-3">
+                    <div class="font-medium text-slate-700"><i class="fa-solid fa-phone text-[10px] ml-1 text-teal-600"></i>${escapeHtml(record.phone)}</div>
+                    <div class="text-slate-400 text-[11px]"><i class="fa-solid fa-location-dot ml-1"></i>${escapeHtml(record.address)}</div>
+                </td>
+                <td class="p-3">
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${getStatusBadge(record.socialStatus)}">${record.socialStatus}</span>
+                        <span class="text-slate-600 text-[11px]">(${record.familyMembers} أفراد)</span>
+                    </div>
+                    ${record.wifeName && record.wifeName !== "-" ? `<div class="text-teal-700 font-medium text-[11px] mt-1 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-100"><i class="fa-solid fa-venus text-[9px] ml-1"></i>الزوجة: ${escapeHtml(record.wifeName)}</div>` : ""}
+                </td>
+                <td class="p-3 text-center">
+                    <div class="flex items-center justify-center gap-1.5">
+                        <button onclick="editRecord(${record.id})" title="تعديل" class="bg-amber-50 hover:bg-amber-100 text-amber-600 w-8 h-8 rounded-lg transition flex items-center justify-center">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="deleteRecord(${record.id})" title="حذف" class="bg-rose-50 hover:bg-rose-100 text-rose-600 w-8 h-8 rounded-lg transition flex items-center justify-center">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </td>
+              `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function getStatusBadge(status) {
+        switch (status) {
+          case "متزوج":
+            return "bg-indigo-100 text-indigo-700";
+          case "اعزب":
+            return "bg-slate-100 text-slate-700";
+          case "ارمل":
+            return "bg-purple-100 text-purple-700";
+          case "مطلق":
+            return "bg-orange-100 text-orange-700";
+          case "عانس":
+            return "bg-pink-100 text-pink-700";
+          default:
+            return "bg-slate-100 text-slate-700";
+        }
+      }
+
+      // دالة البحث المحدثة: تفحص القائمة المحلية أولاً، ثم تفحص الملف الخارجي، وتظهر رسالة الفشل عند عدم الوجود
+      function filterData() {
+        const query = document
+          .getElementById("searchInput")
+          .value.toLowerCase()
+          .trim();
+
+        if (!query) {
+          renderTable(records);
+          return;
+        }
+
+        // 1. البحث في القائمة المحلية بالصفحة
+        const filteredLocal = records.filter(
+          (r) =>
+            r.fullName.toLowerCase().includes(query) ||
+            r.idNumber.toLowerCase().includes(query) ||
+            r.phone.toLowerCase().includes(query) ||
+            r.address.toLowerCase().includes(query) ||
+            r.socialStatus.toLowerCase().includes(query) ||
+            r.wifeName.toLowerCase().includes(query),
+        );
+
+        if (filteredLocal.length > 0) {
+          renderTable(filteredLocal, false);
+          return;
+        }
+
+        // 2. إذا لم توجد محلياً، نفحص الملف الخارجي (الكشف المرفق)
+        const matchedExternal = externalReferenceRecords.filter(
+          (ref) => ref.fullName.includes(query) || ref.idNumber.includes(query),
+        );
+
+        if (matchedExternal.length > 0) {
+          // تحويل نتائج الملف الخارجي لعرضها بشكل مؤقت أو تنبيه المستخدم
+          renderTable([], true);
+          // يمكنك عرض تفاصيل المطابقة الخارجية في مكان الجدول أو تنبيه بوجوده في الكشف
+          const tbody = document.getElementById("tableBody");
+          matchedExternal.forEach((ext, idx) => {
+            const tr = document.createElement("tr");
+            tr.className = "bg-emerald-50/50 hover:bg-emerald-50 transition";
+            tr.innerHTML = `
+              <td class="p-3 font-bold text-emerald-700">${idx + 1}</td>
+              <td class="p-3 font-bold text-emerald-900" colspan="3">
+                <i class="fa-solid fa-file-excel text-emerald-600 ml-1"></i> موجود في الكشف الخارجي المرفق: ${escapeHtml(ext.rawRowText)}
+              </td>
+              <td class="p-3 text-center text-xs text-emerald-700 font-semibold">مطابق في الملف</td>
+            `;
+            tbody.appendChild(tr);
+          });
+          document.getElementById("emptyState").classList.remove("flex");
+          document.getElementById("emptyState").classList.add("hidden");
+          return;
+        }
+
+        // 3. إذا لم توجد لا محلياً ولا في الكشف الخارجي (فشل الوصول لنتيجة)
+        renderTable([], false);
+        document.getElementById("emptyStateText").innerHTML = `
+          <div class="text-rose-500 font-bold text-sm">
+            <i class="fa-solid fa-circle-xmark"></i> فشل في الوصول لنتيجة: الاسم أو الرقم المدخل غير موجود لا في القائمة الحالية ولا في الكشف الخارجي المرفق.
+          </div>
+        `;
+      }
+
+      function editRecord(id) {
+        const record = records.find((r) => r.id === id);
+        if (!record) return;
+
+        editingId = id;
+        document.getElementById("recordId").value = record.id;
+        document.getElementById("fullName").value = record.fullName;
+        document.getElementById("wifeName").value =
+          record.wifeName !== "-" ? record.wifeName : "";
+        document.getElementById("idNumber").value = record.idNumber;
+        document.getElementById("phone").value = record.phone;
+        document.getElementById("address").value = record.address;
+        document.getElementById("socialStatus").value = record.socialStatus;
+        document.getElementById("familyMembers").value = record.familyMembers;
+
+        document.getElementById("formTitle").innerHTML =
+          '<i class="fa-solid fa-pen-to-square text-amber-600"></i> تعديل بيانات السجل';
+        document.getElementById("submitBtn").innerHTML =
+          '<i class="fa-solid fa-check"></i> حفظ التعديلات';
+        document.getElementById("cancelEditBtn").classList.remove("hidden");
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function resetForm() {
+        editingId = null;
+        document.getElementById("dataForm").reset();
+        document.getElementById("formTitle").innerHTML =
+          '<i class="fa-solid fa-user-plus text-teal-600"></i> تسجيل بيان جديد';
+        document.getElementById("submitBtn").innerHTML =
+          '<i class="fa-solid fa-floppy-disk"></i> حفظ البيان';
+        document.getElementById("cancelEditBtn").classList.add("hidden");
+      }
+
+      function deleteRecord(id) {
+        const enteredCode = prompt(
+          "من فضلك أدخل كود الحماية المخصص لإتمام عملية الحذف:",
+        );
+        if (enteredCode === null) return;
+
+        if (enteredCode !== DELETE_PASSCODE) {
+          alert("كود الحماية غير صحيح! لا يمكن حذف السجل.");
+          return;
+        }
+
+        records = records.filter((r) => r.id !== id);
+        saveToLocalStorage();
+        renderTable();
+        alert("تم حذف السجل بنجاح.");
+      }
+
+      function confirmClearAll() {
+        if (records.length === 0) return;
+
+        const enteredCode = prompt(
+          "تحذير: لحذف كافة السجلات، يجب إدخال كود الحماية الرئيسي:",
+        );
+        if (enteredCode === null) return;
+
+        if (enteredCode !== DELETE_PASSCODE) {
+          alert("كود الحماية غير صحيح! تم إلغاء العملية.");
+          return;
+        }
+
+        records = [];
+        saveToLocalStorage();
+        renderTable();
+        alert("تم مسح جميع السجلات بنجاح.");
+      }
+
+      function exportToExcel() {
+        if (records.length === 0) {
+          alert("لا توجد بيانات لتصديرها!");
+          return;
+        }
+
+        const exportData = records.map((r, index) => ({
+          م: index + 1,
+          "الاسم الكامل": r.fullName,
+          "اسم الزوجة الكامل": r.wifeName,
+          "رقم الهوية / الجواز": r.idNumber,
+          "رقم الجوال": r.phone,
+          "مكان السكن الحالي": r.address,
+          "الحالة الاجتماعية": r.socialStatus,
+          "عدد أفراد الأسرة": r.familyMembers,
+          "تاريخ الإضافة": r.createdAt,
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        worksheet["!rtl"] = true;
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "سجل البيانات");
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(workbook, `سجلات_البيانات_${dateStr}.xlsx`);
+      }
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        return text
+          .toString()
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+      }

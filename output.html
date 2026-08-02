@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نظام إدارة وتتبع تسليم السجلات والكشوفات</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- SheetJS (XLSX) for reading and exporting Excel files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap");
+      body {
+        font-family: "Cairo", sans-serif;
+        background-color: #f8fafc;
+      }
+      .transition-all {
+        transition: all 0.3s ease;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between"
+  >
+    <!-- Header -->
+    <header
+      class="bg-gradient-to-r from-teal-700 to-emerald-800 text-white shadow-lg py-6 px-4 md:px-8"
+    >
+      <div
+        class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-right"
+      >
+        <div class="flex flex-col md:flex-row items-center gap-3">
+          <div class="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
+            <i
+              class="fa-solid fa-clipboard-check text-2xl text-emerald-300"
+            ></i>
+          </div>
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">
+              نظام تتبع حالة الاستلام والتسليم الذكي
+            </h1>
+            <p class="text-emerald-200 text-xs md:text-sm">
+              الحفظ التلقائي الدائم للبيانات وعدم فقدانها عند تحديث الصفحة
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main
+      class="max-w-6xl mx-auto px-4 md:px-8 py-8 w-full flex-grow space-y-6"
+    >
+      <!-- Upload & Clear Section -->
+      <section
+        class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6"
+      >
+        <div
+          class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4"
+        >
+          <h2
+            class="text-base font-bold text-slate-800 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-cloud-arrow-up text-teal-600"></i> الخطوة
+            الأولى: ارفق ملف قاعدة البيانات (الكشف)
+          </h2>
+          <button
+            onclick="promptClearAllData()"
+            class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm"
+          >
+            <i class="fa-solid fa-trash-can"></i> مسح جميع البيانات (كود: 1234)
+          </button>
+        </div>
+
+        <div
+          class="border-2 border-dashed border-teal-300 bg-teal-50/50 hover:bg-teal-50 rounded-2xl p-6 text-center cursor-pointer transition relative"
+          onclick="document.getElementById('excelFile').click()"
+        >
+          <input
+            type="file"
+            id="excelFile"
+            accept=".xlsx, .xls, .csv"
+            class="hidden"
+            onchange="handleFileUpload(event)"
+          />
+          <div class="flex flex-col items-center justify-center space-y-2">
+            <div
+              class="w-12 h-12 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center text-xl shadow-sm"
+            >
+              <i class="fa-solid fa-file-arrow-up"></i>
+            </div>
+            <p id="uploadText" class="text-sm font-semibold text-slate-700">
+              اضغط هنا لاختيار ملف إكسل أو اسحب الملف وأفلته هنا
+            </p>
+            <p class="text-xs text-slate-400">
+              يدعم ملفات (Excel .xlsx, .xls أو .csv)
+            </p>
+          </div>
+        </div>
+
+        <div
+          id="fileInfo"
+          class="hidden mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-800"
+        >
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+            <span id="fileNameDisplay" class="font-bold"></span>
+            <span
+              id="fileRowsDisplay"
+              class="bg-emerald-200/60 px-2 py-0.5 rounded-md font-semibold"
+            ></span>
+          </div>
+          <button
+            onclick="promptClearAllData()"
+            class="text-rose-600 hover:text-rose-800 font-semibold underline"
+          >
+            إلغاء الملف وحذف الذاكرة
+          </button>
+        </div>
+      </section>
+
+      <!-- Search Section -->
+      <section
+        id="searchSection"
+        class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6 opacity-50 pointer-events-none transition-all"
+      >
+        <h2
+          class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4"
+        >
+          <i class="fa-solid fa-magnifying-glass text-teal-600"></i> الخطوة
+          الثانية: ابحث برقم الهوية أو الاسم
+        </h2>
+
+        <div class="relative">
+          <span
+            class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-400"
+          >
+            <i class="fa-solid fa-user-check text-sm"></i>
+          </span>
+          <input
+            type="text"
+            id="searchInput"
+            disabled
+            oninput="performSearch()"
+            class="w-full pr-11 pl-4 py-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+            placeholder="أدخل رقم الهوية أو جزءاً من الاسم للبحث الفوري..."
+          />
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1.5">
+          * يتم التعرف التلقائي على أرقام الهوية (9 أرقام)، أرقام الجوال (10
+          أرقام)، وتسمية الأسماء بدون كلمة EMPTY.
+        </p>
+      </section>
+
+      <!-- Results Section -->
+      <section id="resultsSection" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-teal-600"></i> نتائج البحث
+            المطابقة (<span id="resultsCount">0</span>)
+          </h3>
+          <button
+            onclick="exportAllStatusToExcel()"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-2"
+          >
+            <i class="fa-solid fa-file-excel"></i> تصدير الكشف كاملاً مع حالات
+            الاستلام
+          </button>
+        </div>
+        <div id="resultsContainer" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- Modal for Delivery Confirmation -->
+    <div
+      id="deliveryModal"
+      class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-100 animate-in fade-in zoom-in duration-200"
+      >
+        <div
+          class="flex justify-between items-center border-b border-slate-100 pb-3"
+        >
+          <h3
+            class="text-base font-bold text-slate-800 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-square-check text-teal-600"></i> تأكيد عملية
+            الاستلام والتسليم
+          </h3>
+          <button
+            onclick="closeModal()"
+            class="text-slate-400 hover:text-slate-600 text-sm"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-600">
+            أنت على وشك تسجيل حالة (استلم) لهذا السجل. يرجى إدخال البيانات
+            التالية:
+          </p>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1"
+              >اسم الشخص المستلم فعلياً:</label
+            >
+            <input
+              type="text"
+              id="receiverNameInput"
+              class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none"
+              placeholder="أدخل اسم المستلم..."
+            />
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1"
+              >اسم الموظف المسلم (الذي قام بالتسليم):</label
+            >
+            <input
+              type="text"
+              id="delivererNameInput"
+              class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none"
+              placeholder="أدخل اسمك أو اسم الموظف المسؤول..."
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button
+            onclick="closeModal()"
+            class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition"
+          >
+            إلغاء
+          </button>
+          <button
+            onclick="confirmDelivery()"
+            class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-md"
+          >
+            حفظ وتأكيد الاستلام
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer
+      class="bg-white border-t border-slate-100 py-4 text-center text-xs text-slate-500 mt-auto"
+    >
+      جميع الحقوق محفوظة &copy; 2026 - نظام تتبع الاستعلام والتسليم
+    </footer>
+
+    <!-- Script JavaScript -->
+    <script>
+      let globalData = [];
+      let deliveryStatus = {};
+      let currentFileName = "";
+      let activeRowIndexForDelivery = null;
+
+      // استرجاع البيانات الفوري عند فتح أو تحديث الصفحة لمنع فقدان أي بيانات
+      window.addEventListener("DOMContentLoaded", () => {
+        const savedGlobalData = localStorage.getItem(
+          "persistent_globalData_v3",
+        );
+        const savedStatusData = localStorage.getItem(
+          "persistent_statusData_v3",
+        );
+        const savedFileName = localStorage.getItem("persistent_fileName_v3");
+
+        if (savedGlobalData && savedFileName) {
+          try {
+            globalData = JSON.parse(savedGlobalData);
+            currentFileName = savedFileName;
+            if (savedStatusData) {
+              deliveryStatus = JSON.parse(savedStatusData);
+            }
+
+            document.getElementById("fileNameDisplay").textContent =
+              currentFileName;
+            document.getElementById("fileRowsDisplay").textContent =
+              `تم استرجاع ${globalData.length} سجل (محفوظ تلقائياً)`;
+            document.getElementById("fileInfo").classList.remove("hidden");
+
+            const searchSection = document.getElementById("searchSection");
+            searchSection.classList.remove("opacity-50", "pointer-events-none");
+
+            const searchInput = document.getElementById("searchInput");
+            searchInput.disabled = false;
+          } catch (e) {
+            console.error("خطأ في استرجاع البيانات المخزنة:", e);
+          }
+        }
+      });
+
+      function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        currentFileName = file.name;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+
+            globalData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+            globalData = globalData.filter((row) => {
+              return Object.values(row).some(
+                (val) => val !== "" && val !== null && val !== undefined,
+              );
+            });
+
+            if (globalData.length === 0) {
+              alert("الملف المرفوع فارغ أو لا يحتوي على بيانات صالحة.");
+              return;
+            }
+
+            deliveryStatus = {};
+
+            // حفظ البيانات في التخزين المحلي فوراً لضمان عدم ضياعها
+            localStorage.setItem(
+              "persistent_globalData_v3",
+              JSON.stringify(globalData),
+            );
+            localStorage.setItem("persistent_fileName_v3", currentFileName);
+            localStorage.setItem(
+              "persistent_statusData_v3",
+              JSON.stringify(deliveryStatus),
+            );
+
+            document.getElementById("fileNameDisplay").textContent =
+              currentFileName;
+            document.getElementById("fileRowsDisplay").textContent =
+              `تم تحميل ${globalData.length} سجل`;
+            document.getElementById("fileInfo").classList.remove("hidden");
+
+            const searchSection = document.getElementById("searchSection");
+            searchSection.classList.remove("opacity-50", "pointer-events-none");
+
+            const searchInput = document.getElementById("searchInput");
+            searchInput.disabled = false;
+            searchInput.focus();
+
+            document.getElementById("resultsContainer").innerHTML = "";
+            document.getElementById("resultsSection").classList.add("hidden");
+          } catch (error) {
+            alert(
+              "حدث خطأ أثناء قراءة الملف. تأكد من أنه ملف إكسل أو CSV صالح.",
+            );
+            console.error(error);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function promptClearAllData() {
+        const codeInput = prompt(
+          "الرجاء إدخال كود الحذف (1234) لمسح جميع البيانات والملفات المخزنة:",
+        );
+        if (codeInput === null) return;
+
+        if (codeInput.trim() === "1234") {
+          globalData = [];
+          deliveryStatus = {};
+          currentFileName = "";
+
+          localStorage.removeItem("persistent_globalData_v3");
+          localStorage.removeItem("persistent_fileName_v3");
+          localStorage.removeItem("persistent_statusData_v3");
+
+          document.getElementById("excelFile").value = "";
+          document.getElementById("fileInfo").classList.add("hidden");
+
+          const searchSection = document.getElementById("searchSection");
+          searchSection.classList.add("opacity-50", "pointer-events-none");
+
+          const searchInput = document.getElementById("searchInput");
+          searchInput.value = "";
+          searchInput.disabled = true;
+
+          document.getElementById("resultsContainer").innerHTML = "";
+          document.getElementById("resultsSection").classList.add("hidden");
+
+          alert("تم مسح كافة البيانات والذاكرة بنجاح.");
+        } else {
+          alert("كود الحذف غير صحيح!");
+        }
+      }
+
+      // دالة ذكية لإعطاء تسميات صحيحة ومنع ظهور كلمة EMPTY
+      function getSmartLabel(key, value, rowData, allKeys) {
+        let cleanKey = String(key).trim();
+
+        if (
+          !cleanKey ||
+          cleanKey.toUpperCase().startsWith("EMPTY") ||
+          !isNaN(cleanKey)
+        ) {
+          let valStr = String(value).trim();
+
+          // رقم الهوية (9 أرقام)
+          if (/^\d{9}$/.test(valStr)) {
+            return "رقم الهوية";
+          }
+
+          // رقم الجوال (10 أرقام)
+          if (/^\d{10}$/.test(valStr)) {
+            return "رقم الجوال";
+          }
+
+          // الأسماء والنصوص العربية
+          if (valStr.length > 2 && /[\u0600-\u06FF]/.test(valStr)) {
+            let keyIndex = allKeys.indexOf(key);
+            let hasOtherName = allKeys.some((k, idx) => {
+              let vStr = String(rowData[k]).trim();
+              return (
+                idx !== keyIndex &&
+                vStr.length > 2 &&
+                /[\u0600-\u06FF]/.test(vStr)
+              );
+            });
+
+            if (hasOtherName && keyIndex > 0) {
+              return "اسم الزوج / الأب";
+            }
+            return "الاسم الكامل";
+          }
+
+          return "بيان إضافي";
+        }
+
+        return cleanKey;
+      }
+
+      function performSearch() {
+        const query = document
+          .getElementById("searchInput")
+          .value.trim()
+          .toLowerCase();
+        const resultsContainer = document.getElementById("resultsContainer");
+        const resultsSection = document.getElementById("resultsSection");
+        const resultsCount = document.getElementById("resultsCount");
+
+        resultsContainer.innerHTML = "";
+
+        if (!query || query.length < 2) {
+          resultsSection.classList.add("hidden");
+          return;
+        }
+
+        const matches = [];
+        globalData.forEach((row, index) => {
+          let isMatch = false;
+          for (let key in row) {
+            const val = String(row[key]).toLowerCase();
+            if (val.includes(query)) {
+              isMatch = true;
+              break;
+            }
+          }
+
+          if (isMatch) {
+            matches.push({
+              rowIndex: index + 1,
+              data: row,
+            });
+          }
+        });
+
+        resultsCount.textContent = matches.length;
+        resultsSection.classList.remove("hidden");
+
+        if (matches.length === 0) {
+          resultsContainer.innerHTML = `
+            <div class="bg-white border border-rose-100 rounded-2xl p-6 text-center text-rose-500 shadow-sm">
+              <i class="fa-solid fa-circle-xmark text-2xl mb-2"></i>
+              <p class="text-sm font-bold">عذراً، لم يتم العثور على أي تطابق داخل الكشف.</p>
+            </div>
+          `;
+          return;
+        }
+
+        matches.forEach((match) => {
+          const statusInfo = deliveryStatus[match.rowIndex];
+          const isReceived = statusInfo && statusInfo.status === "received";
+
+          const card = document.createElement("div");
+          card.className =
+            "bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col gap-4";
+
+          const allKeys = Object.keys(match.data);
+          let detailsHtml =
+            '<div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs w-full">';
+
+          allKeys.forEach((key) => {
+            const cellValue = match.data[key];
+            if (
+              key &&
+              cellValue !== "" &&
+              cellValue !== null &&
+              cellValue !== undefined
+            ) {
+              const smartLabel = getSmartLabel(
+                key,
+                cellValue,
+                match.data,
+                allKeys,
+              );
+              detailsHtml += `
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                  <span class="block text-teal-700 font-bold text-[11px] mb-0.5">${escapeHtml(smartLabel)}</span>
+                  <span class="block text-slate-800 font-semibold truncate">${escapeHtml(cellValue)}</span>
+                </div>
+              `;
+            }
+          });
+          detailsHtml += "</div>";
+
+          let statusBoxHtml = "";
+          if (isReceived) {
+            statusBoxHtml = `
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1 text-emerald-900">
+                <div class="flex items-center gap-1.5 font-bold text-emerald-800">
+                  <i class="fa-solid fa-circle-check text-emerald-600"></i> الحالة: تم الاستلام بنجاح
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] text-slate-700">
+                  <div><span class="text-slate-400">تاريخ الاستلام:</span> <strong class="text-slate-900">${statusInfo.date}</strong></div>
+                  <div><span class="text-slate-400">اسم المستلم:</span> <strong class="text-slate-900">${escapeHtml(statusInfo.receiverName)}</strong></div>
+                  <div><span class="text-slate-400">الموظف المسلم:</span> <strong class="text-slate-900">${escapeHtml(statusInfo.delivererName)}</strong></div>
+                </div>
+              </div>
+            `;
+          } else {
+            statusBoxHtml = `
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2 text-amber-800 font-bold">
+                  <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> الحالة الحالية: لم يستلم بعد
+                </div>
+                <button 
+                  onclick="openDeliveryModal(${match.rowIndex})"
+                  class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl font-bold transition shadow-sm flex items-center gap-1.5"
+                >
+                  <i class="fa-solid fa-check"></i> تسجيل كـ "استلم"
+                </button>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="w-full space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span class="bg-teal-100 text-teal-800 px-3 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-hashtag text-[10px]"></i> رقم الكشف الأصلي: ${match.rowIndex}
+                </span>
+              </div>
+              ${detailsHtml}
+              ${statusBoxHtml}
+            </div>
+          `;
+
+          resultsContainer.appendChild(card);
+        });
+      }
+
+      function openDeliveryModal(rowIndex) {
+        activeRowIndexForDelivery = rowIndex;
+        document.getElementById("receiverNameInput").value = "";
+        document.getElementById("delivererNameInput").value = "";
+        document.getElementById("deliveryModal").classList.remove("hidden");
+      }
+
+      function closeModal() {
+        document.getElementById("deliveryModal").classList.add("hidden");
+        activeRowIndexForDelivery = null;
+      }
+
+      function confirmDelivery() {
+        const receiverName = document
+          .getElementById("receiverNameInput")
+          .value.trim();
+        const delivererName = document
+          .getElementById("delivererNameInput")
+          .value.trim();
+
+        if (!receiverName || !delivererName) {
+          alert("الرجاء إدخال اسم المستلم واسم الموظف المسلم لتأكيد العملية.");
+          return;
+        }
+
+        const now = new Date();
+        const dateStr =
+          now.toLocaleDateString("ar-EG", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }) +
+          " " +
+          now.toLocaleTimeString("ar-EG", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+
+        deliveryStatus[activeRowIndexForDelivery] = {
+          status: "received",
+          receiverName: receiverName,
+          delivererName: delivererName,
+          date: dateStr,
+        };
+
+        // حفظ حالة الاستلام مباشرة في التخزين المحلي لضمان عدم فقدانها عند التحديث
+        localStorage.setItem(
+          "persistent_statusData_v3",
+          JSON.stringify(deliveryStatus),
+        );
+
+        closeModal();
+        performSearch();
+      }
+
+      function exportAllStatusToExcel() {
+        if (globalData.length === 0) {
+          alert("لا توجد بيانات لتصديرها!");
+          return;
+        }
+
+        const exportData = globalData.map((row, index) => {
+          const rowIndex = index + 1;
+          const statusInfo = deliveryStatus[rowIndex];
+
+          let rowObj = {
+            "رقم الكشف": rowIndex,
+            "حالة الاستلام":
+              statusInfo && statusInfo.status === "received"
+                ? "استلم"
+                : "لم يستلم",
+            "تاريخ الاستلام": statusInfo ? statusInfo.date : "",
+            "اسم المستلم": statusInfo ? statusInfo.receiverName : "",
+            "الموظف المسلم": statusInfo ? statusInfo.delivererName : "",
+          };
+
+          for (let key in row) {
+            rowObj[key] = row[key];
+          }
+          return rowObj;
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        worksheet["!rtl"] = true;
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          workbook,
+          worksheet,
+          "تقرير الاستلام والتسليم",
+        );
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(workbook, `تقرير_حالات_الاستلام_${dateStr}.xlsx`);
+      }
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        return text
+          .toString()
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+    </script>
+  </body>
+</html>

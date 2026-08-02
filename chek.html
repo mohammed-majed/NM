@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>البحث والتحقق وإدارة النتائج والملفات</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- SheetJS (XLSX) for reading and exporting Excel and CSV files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap");
+      body {
+        font-family: "Cairo", sans-serif;
+        background-color: #f8fafc;
+      }
+      .transition-all {
+        transition: all 0.3s ease;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between"
+  >
+    <!-- Header -->
+    <header
+      class="bg-gradient-to-r from-teal-700 to-emerald-800 text-white shadow-lg py-6 px-4 md:px-8"
+    >
+      <div
+        class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-right"
+      >
+        <div class="flex flex-col md:flex-row items-center gap-3">
+          <div class="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
+            <i class="fa-solid fa-file-excel text-2xl text-emerald-300"></i>
+          </div>
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">
+              نظام التحقق، البحث، والتصدير المتقدم
+            </h1>
+            <p class="text-emerald-200 text-xs md:text-sm">
+              الحفظ التلقائي مع خيار مسح البيانات المحفوظة محلياً بحماية كلمة
+              المرور
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main
+      class="max-w-6xl mx-auto px-4 md:px-8 py-8 w-full flex-grow space-y-6"
+    >
+      <!-- Upload Section -->
+      <section
+        class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6"
+      >
+        <div
+          class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4"
+        >
+          <h2
+            class="text-base font-bold text-slate-800 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-cloud-arrow-up text-teal-600"></i> الخطوة
+            الأولى: ارفق ملف الكشف
+          </h2>
+          <button
+            onclick="promptClearAllData()"
+            class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm"
+          >
+            <i class="fa-solid fa-trash-can"></i> مسح جميع البيانات (بالكود)
+          </button>
+        </div>
+
+        <div
+          class="border-2 border-dashed border-teal-300 bg-teal-50/50 hover:bg-teal-50 rounded-2xl p-6 text-center cursor-pointer transition relative"
+          onclick="document.getElementById('excelFile').click()"
+        >
+          <input
+            type="file"
+            id="excelFile"
+            accept=".xlsx, .xls, .csv"
+            class="hidden"
+            onchange="handleFileUpload(event)"
+          />
+          <div class="flex flex-col items-center justify-center space-y-2">
+            <div
+              class="w-12 h-12 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center text-xl shadow-sm"
+            >
+              <i class="fa-solid fa-file-arrow-up"></i>
+            </div>
+            <p id="uploadText" class="text-sm font-semibold text-slate-700">
+              اضغط هنا لاختيار ملف إكسل أو اسحب الملف وأفلته هنا
+            </p>
+            <p class="text-xs text-slate-400">
+              يدعم ملفات (Excel .xlsx, .xls أو .csv)
+            </p>
+          </div>
+        </div>
+
+        <div
+          id="fileInfo"
+          class="hidden mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-800"
+        >
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+            <span id="fileNameDisplay" class="font-bold"></span>
+            <span
+              id="fileRowsDisplay"
+              class="bg-emerald-200/60 px-2 py-0.5 rounded-md font-semibold"
+            ></span>
+          </div>
+          <button
+            onclick="promptClearAllData()"
+            class="text-rose-600 hover:text-rose-800 font-semibold underline"
+          >
+            إلغاء الملف وحذف الذاكرة
+          </button>
+        </div>
+      </section>
+
+      <!-- Search Section -->
+      <section
+        id="searchSection"
+        class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6 opacity-50 pointer-events-none transition-all"
+      >
+        <h2
+          class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4"
+        >
+          <i class="fa-solid fa-magnifying-glass text-teal-600"></i> الخطوة
+          الثانية: ابحث برقم الهوية أو الاسم
+        </h2>
+
+        <div class="relative">
+          <span
+            class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-400"
+          >
+            <i class="fa-solid fa-user-check text-sm"></i>
+          </span>
+          <input
+            type="text"
+            id="searchInput"
+            disabled
+            oninput="performSearch()"
+            class="w-full pr-11 pl-4 py-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none transition"
+            placeholder="أدخل رقم الهوية أو جزءاً من الاسم للبحث الفوري..."
+          />
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1.5">
+          * سيتم البحث تلقائياً في كافة أعمدة الملف فور كتابة النص.
+        </p>
+      </section>
+
+      <!-- Results Section -->
+      <section id="resultsSection" class="hidden space-y-4">
+        <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+          <i class="fa-solid fa-list-check text-teal-600"></i> نتائج البحث
+          المطابقة (<span id="resultsCount">0</span>)
+        </h3>
+        <div id="resultsContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- Saved Selection / Export Section -->
+      <section
+        id="savedSection"
+        class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6 space-y-4"
+      >
+        <div
+          class="flex flex-col sm:flex-row justify-between items-center gap-4 border-b border-slate-100 pb-4"
+        >
+          <h3
+            class="text-base font-bold text-slate-800 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-folder-open text-teal-600"></i> قسم السجلات
+            المضافة (<span id="savedCount" class="text-teal-700">0</span>)
+          </h3>
+          <button
+            onclick="exportSavedToExcel()"
+            id="exportBtn"
+            disabled
+            class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-xl text-sm font-bold transition shadow-md flex items-center gap-2"
+          >
+            <i class="fa-solid fa-file-excel"></i> تصدير المضافين إلى ملف إكسل
+          </button>
+        </div>
+
+        <div id="savedContainer" class="space-y-3">
+          <div class="text-center py-8 text-slate-400 text-xs font-medium">
+            لم يتم إضافة أي نتيجة بعد. انقر على زر (إضافة إلى القسم) من نتائج
+            البحث بالأعلى.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer
+      class="bg-white border-t border-slate-100 py-4 text-center text-xs text-slate-500 mt-auto"
+    >
+      جميع الحقوق محفوظة &copy; 2026 - نظام الاستعلام والبحث الذكي
+    </footer>
+
+    <!-- Script JavaScript -->
+    <script>
+      let globalData = [];
+      let savedRecords = [];
+      let currentFileName = "";
+
+      window.addEventListener("DOMContentLoaded", () => {
+        const savedGlobalData = localStorage.getItem("system_globalData");
+        const savedRecordsData = localStorage.getItem("system_savedRecords");
+        const savedFileName = localStorage.getItem("system_fileName");
+
+        if (savedGlobalData && savedFileName) {
+          try {
+            globalData = JSON.parse(savedGlobalData);
+            currentFileName = savedFileName;
+
+            document.getElementById("fileNameDisplay").textContent =
+              currentFileName;
+            document.getElementById("fileRowsDisplay").textContent =
+              `تم استرجاع ${globalData.length} سجل (من الذاكرة)`;
+            document.getElementById("fileInfo").classList.remove("hidden");
+
+            const searchSection = document.getElementById("searchSection");
+            searchSection.classList.remove("opacity-50", "pointer-events-none");
+
+            const searchInput = document.getElementById("searchInput");
+            searchInput.disabled = false;
+          } catch (e) {
+            console.error("خطأ في قراءة البيانات المخزنة:", e);
+          }
+        }
+
+        if (savedRecordsData) {
+          try {
+            savedRecords = JSON.parse(savedRecordsData);
+            renderSavedSection();
+          } catch (e) {
+            console.error("خطأ في قراءة السجلات المضافة المخزنة:", e);
+          }
+        }
+      });
+
+      function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        currentFileName = file.name;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+
+            globalData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+            globalData = globalData.filter((row) => {
+              return Object.values(row).some(
+                (val) => val !== "" && val !== null && val !== undefined,
+              );
+            });
+
+            if (globalData.length === 0) {
+              alert("الملف المرفوع فارغ أو لا يحتوي على بيانات صحيحة.");
+              return;
+            }
+
+            localStorage.setItem(
+              "system_globalData",
+              JSON.stringify(globalData),
+            );
+            localStorage.setItem("system_fileName", currentFileName);
+
+            document.getElementById("fileNameDisplay").textContent =
+              currentFileName;
+            document.getElementById("fileRowsDisplay").textContent =
+              `تم تحميل ${globalData.length} سجل`;
+            document.getElementById("fileInfo").classList.remove("hidden");
+
+            const searchSection = document.getElementById("searchSection");
+            searchSection.classList.remove("opacity-50", "pointer-events-none");
+
+            const searchInput = document.getElementById("searchInput");
+            searchInput.disabled = false;
+            searchInput.focus();
+
+            document.getElementById("resultsContainer").innerHTML = "";
+            document.getElementById("resultsSection").classList.add("hidden");
+          } catch (error) {
+            alert(
+              "حدث خطأ أثناء قراءة الملف. تأكد من أنه ملف إكسل أو CSV صالح.",
+            );
+            console.error(error);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function promptClearAllData() {
+        const codeInput = prompt(
+          "الرجاء إدخال كود الحذف لمسح جميع البيانات والملفات المخزنة:",
+        );
+
+        if (codeInput === null) return;
+
+        if (codeInput.trim() === "1234") {
+          clearAllDataExecution();
+        } else {
+          alert("كود الحذف غير صحيح! لم يتم مسح البيانات.");
+        }
+      }
+
+      function clearAllDataExecution() {
+        globalData = [];
+        savedRecords = [];
+        currentFileName = "";
+
+        localStorage.removeItem("system_globalData");
+        localStorage.removeItem("system_fileName");
+        localStorage.removeItem("system_savedRecords");
+
+        document.getElementById("excelFile").value = "";
+        document.getElementById("fileInfo").classList.add("hidden");
+
+        const searchSection = document.getElementById("searchSection");
+        searchSection.classList.add("opacity-50", "pointer-events-none");
+
+        const searchInput = document.getElementById("searchInput");
+        searchInput.value = "";
+        searchInput.disabled = true;
+
+        document.getElementById("resultsContainer").innerHTML = "";
+        document.getElementById("resultsSection").classList.add("hidden");
+        renderSavedSection();
+
+        alert("تم مسح جميع البيانات والملفات بنجاح.");
+      }
+
+      function performSearch() {
+        const query = document
+          .getElementById("searchInput")
+          .value.trim()
+          .toLowerCase();
+        const resultsContainer = document.getElementById("resultsContainer");
+        const resultsSection = document.getElementById("resultsSection");
+        const resultsCount = document.getElementById("resultsCount");
+
+        resultsContainer.innerHTML = "";
+
+        if (!query || query.length < 2) {
+          resultsSection.classList.add("hidden");
+          return;
+        }
+
+        const matches = [];
+        globalData.forEach((row, index) => {
+          let isMatch = false;
+          for (let key in row) {
+            const val = String(row[key]).toLowerCase();
+            if (val.includes(query)) {
+              isMatch = true;
+              break;
+            }
+          }
+
+          if (isMatch) {
+            matches.push({
+              rowIndex: index + 1,
+              data: row,
+            });
+          }
+        });
+
+        resultsCount.textContent = matches.length;
+        resultsSection.classList.remove("hidden");
+
+        if (matches.length === 0) {
+          resultsContainer.innerHTML = `
+            <div class="bg-white border border-rose-100 rounded-2xl p-6 text-center text-rose-500 shadow-sm">
+              <i class="fa-solid fa-circle-xmark text-2xl mb-2"></i>
+              <p class="text-sm font-bold">عذراً، لم يتم العثور على أي تطابق داخل الكشف.</p>
+            </div>
+          `;
+          return;
+        }
+
+        matches.forEach((match) => {
+          const isAlreadyAdded = savedRecords.some(
+            (r) => r.rowIndex === match.rowIndex,
+          );
+
+          const card = document.createElement("div");
+          card.className =
+            "bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col gap-4";
+
+          let detailsHtml =
+            '<div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs w-full">';
+          for (let key in match.data) {
+            const cellValue = match.data[key];
+            if (
+              key &&
+              cellValue !== "" &&
+              cellValue !== null &&
+              cellValue !== undefined
+            ) {
+              detailsHtml += `
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                  <span class="block text-teal-700 font-bold text-[11px] mb-0.5">${escapeHtml(key)}</span>
+                  <span class="block text-slate-800 font-semibold truncate">${escapeHtml(cellValue)}</span>
+                </div>
+              `;
+            }
+          }
+          detailsHtml += "</div>";
+
+          card.innerHTML = `
+            <div class="w-full space-y-3">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-100 pb-2 gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="bg-teal-100 text-teal-800 px-3 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-hashtag text-[10px]"></i> موجود في الكشف برقم: ${match.rowIndex}
+                  </span>
+                </div>
+                <button 
+                  onclick='addRecordToSection(${JSON.stringify(match.data).replace(/'/g, "&#39;")}, ${match.rowIndex})'
+                  ${isAlreadyAdded ? "disabled" : ""}
+                  class="${isAlreadyAdded ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-teal-600 hover:bg-teal-700 text-white shadow-sm"} px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                >
+                  <i class="fa-solid ${isAlreadyAdded ? "fa-check" : "fa-plus"}"></i> ${isAlreadyAdded ? "مضاف مسبقاً" : "إضافة إلى القسم"}
+                </button>
+              </div>
+              ${detailsHtml}
+            </div>
+          `;
+
+          resultsContainer.appendChild(card);
+        });
+      }
+
+      function addRecordToSection(data, rowIndex) {
+        if (savedRecords.some((r) => r.rowIndex === rowIndex)) return;
+
+        savedRecords.push({
+          rowIndex,
+          data,
+          isDelivered: false,
+          receiverName: "",
+          deliveryEntity: "",
+        });
+        localStorage.setItem(
+          "system_savedRecords",
+          JSON.stringify(savedRecords),
+        );
+
+        renderSavedSection();
+        performSearch();
+      }
+
+      function removeSavedRecord(rowIndex) {
+        savedRecords = savedRecords.filter((r) => r.rowIndex !== rowIndex);
+        localStorage.setItem(
+          "system_savedRecords",
+          JSON.stringify(savedRecords),
+        );
+
+        renderSavedSection();
+        performSearch();
+      }
+
+      function toggleDeliveryStatus(rowIndex) {
+        const record = savedRecords.find((r) => r.rowIndex === rowIndex);
+        if (!record) return;
+
+        if (!record.isDelivered) {
+          const receiver = prompt("الرجاء إدخال اسم المستلم:");
+          if (receiver === null) return;
+          const entity = prompt("الرجاء إدخال الجهة المسلمة:");
+          if (entity === null) return;
+
+          record.isDelivered = true;
+          record.receiverName = receiver.trim();
+          record.deliveryEntity = entity.trim();
+        } else {
+          if (confirm("هل تريد إلغاء حالة التسليم لهذا السجل؟")) {
+            record.isDelivered = false;
+            record.receiverName = "";
+            record.deliveryEntity = "";
+          } else {
+            return;
+          }
+        }
+
+        localStorage.setItem(
+          "system_savedRecords",
+          JSON.stringify(savedRecords),
+        );
+        renderSavedSection();
+      }
+
+      function renderSavedSection() {
+        const savedContainer = document.getElementById("savedContainer");
+        const savedCount = document.getElementById("savedCount");
+        const exportBtn = document.getElementById("exportBtn");
+
+        savedCount.textContent = savedRecords.length;
+        savedContainer.innerHTML = "";
+
+        if (savedRecords.length === 0) {
+          savedContainer.innerHTML = `
+            <div class="text-center py-8 text-slate-400 text-xs font-medium">
+              لم يتم إضافة أي نتيجة بعد. انقر على زر (إضافة إلى القسم) من نتائج البحث بالأعلى.
+            </div>
+          `;
+          exportBtn.disabled = true;
+          return;
+        }
+
+        exportBtn.disabled = false;
+
+        savedRecords.forEach((item, index) => {
+          const card = document.createElement("div");
+          card.className = `border rounded-2xl p-4 shadow-sm relative flex flex-col gap-3 transition ${
+            item.isDelivered
+              ? "bg-emerald-50/60 border-emerald-300"
+              : "bg-slate-50 border-slate-200"
+          }`;
+
+          let detailsHtml =
+            '<div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs w-full">';
+          for (let key in item.data) {
+            const cellValue = item.data[key];
+            if (
+              key &&
+              cellValue !== "" &&
+              cellValue !== null &&
+              cellValue !== undefined
+            ) {
+              detailsHtml += `
+                <div class="bg-white p-2.5 rounded-xl border border-slate-100">
+                  <span class="block text-emerald-700 font-bold text-[11px] mb-0.5">${escapeHtml(key)}</span>
+                  <span class="block text-slate-800 font-semibold truncate">${escapeHtml(cellValue)}</span>
+                </div>
+              `;
+            }
+          }
+          detailsHtml += "</div>";
+
+          let deliveryInfoHtml = "";
+          if (item.isDelivered) {
+            deliveryInfoHtml = `
+              <div class="bg-emerald-100/70 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex flex-wrap gap-4 items-center">
+                <div><i class="fa-solid fa-user text-emerald-700 ml-1"></i> المستلم: <span class="font-bold">${escapeHtml(item.receiverName)}</span></div>
+                <div><i class="fa-solid fa-building text-emerald-700 ml-1"></i> الجهة المسلمة: <span class="font-bold">${escapeHtml(item.deliveryEntity)}</span></div>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="w-full space-y-3">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-200 pb-2 gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-check text-[10px]"></i> المضاف رقم (#${index + 1}) - رقم الكشف الأصلي: ${item.rowIndex}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button 
+                    onclick="toggleDeliveryStatus(${item.rowIndex})" 
+                    class="${item.isDelivered ? "bg-amber-500 hover:bg-amber-600 text-white" : "bg-teal-600 hover:bg-teal-700 text-white"} px-3 py-1 rounded-lg text-xs font-bold transition shadow-sm flex items-center gap-1"
+                  >
+                    <i class="fa-solid ${item.isDelivered ? "fa-rotate-left" : "fa-truck-fast"} text-[10px]"></i> 
+                    ${item.isDelivered ? "تعديل بيانات التسليم" : "تم التسليم"}
+                  </button>
+                  <button 
+                    onclick="removeSavedRecord(${item.rowIndex})" 
+                    class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-semibold transition border border-rose-200 flex items-center gap-1"
+                  >
+                    <i class="fa-solid fa-trash-can text-[10px]"></i> حذف
+                  </button>
+                </div>
+              </div>
+              ${deliveryInfoHtml}
+              ${detailsHtml}
+            </div>
+          `;
+
+          savedContainer.appendChild(card);
+        });
+      }
+
+      function exportSavedToExcel() {
+        if (savedRecords.length === 0) {
+          alert("لا توجد سجلات مضافة لتصديرها!");
+          return;
+        }
+
+        const exportData = savedRecords.map((item, index) => {
+          let rowObj = {
+            "رقم التسلسل المضاف": index + 1,
+            "رقم الكشف الأصلي": item.rowIndex,
+            "حالة التسليم": item.isDelivered ? "تم التسليم" : "قيد الانتظار",
+            "اسم المستلم": item.receiverName || "",
+            "الجهة المسلمة": item.deliveryEntity || "",
+          };
+          for (let key in item.data) {
+            rowObj[key] = item.data[key];
+          }
+          return rowObj;
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        worksheet["!rtl"] = true;
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "السجلات المضافة");
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(workbook, `السجلات_المضافة_${dateStr}.xlsx`);
+      }
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        return text
+          .toString()
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+    </script>
+  </body>
+</html>
